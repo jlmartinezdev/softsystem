@@ -210,4 +210,40 @@ class User extends Authenticatable
 
         return !empty($this->accionesCache[$claveAccion]);
     }
+
+    /**
+     * Permisos del rol para la API móvil. El administrador recibe todos en true.
+     */
+    public function permisosApi()
+    {
+        if ($this->esAdministrador()) {
+            $permisos = [];
+            foreach (\DB::table('formularios')->pluck('for_nombre') as $nombre) {
+                $permisos[$nombre] = [
+                    'open' => true,
+                    'add' => true,
+                    'edit' => true,
+                    'del' => true,
+                    'export' => true,
+                ];
+            }
+            return $permisos;
+        }
+
+        $this->cargarPermisosEnMemoria();
+        return $this->permisosCache ?: [];
+    }
+
+    /**
+     * Claves de acción habilitadas. El administrador recibe todas.
+     */
+    public function accionesApi()
+    {
+        if ($this->esAdministrador()) {
+            return \DB::table('accion')->pluck('clave_accion')->all();
+        }
+
+        $this->cargarAccionesEnMemoria();
+        return array_keys($this->accionesCache ?: []);
+    }
 }
