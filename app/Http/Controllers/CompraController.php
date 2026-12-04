@@ -24,7 +24,8 @@ class CompraController extends Controller
         $this->middleware('permiso:anular_compra,del')->only(['destroy']);
     }
     public function index(){
-        return view('compra');
+        $modoCajaPack = \App\Ajuste::flag('modo_caja_pack', 0);
+        return view('compra', compact('modoCajaPack'));
     }
     public function indexanular(){
         $comprasRecientes = $this->getComprasRecientesData();
@@ -72,11 +73,16 @@ class CompraController extends Controller
         }
         
         foreach ($request->detalle as $detalle) {
-           // $lote = empty($detalle['aux_lote']) ? " AND lote_nro is null": " AND lote_nro='".trim($detalle['aux_lote'])."'");
+            $factorCompra = max(1, (float) ($detalle['factor_compra'] ?? 1));
+            $cantUnidades = ((float) $detalle['cantidad']) * $factorCompra;
+            $costoUnitario = $factorCompra > 1
+                ? round(((float) $detalle['costo']) / $factorCompra)
+                : (float) $detalle['costo'];
+
             DB::insert('INSERT INTO detalle_compra (ARTICULOS_cod, compra_cod, compra_precio, compra_cantidad, exentas, grabadas5, grabadas10)
-VALUES (?, ?, ?, ?, ?, ?, ?);',[$detalle['codigo'],$compra->compra_cod,$detalle['costo'],$detalle['cantidad'],0,0,0]);
-           DB::update('update stock set cantidad = (cantidad + ?) where id_stock=?',[$detalle['cantidad'],$detalle['idstock']]);
-           DB::update('update articulos set producto_costo_compra = ?, pre_venta1=?, pre_venta2=?,pre_venta3=?, pre_venta4=?, pre_margen1=?, pre_margen2=?,pre_margen3=?,pre_margen4=? where ARTICULOS_cod=?',[$detalle['costo'],$detalle['p1'],$detalle['p2'],$detalle['p3'],$detalle['p4'],$detalle['m1'],$detalle['m2'],$detalle['m3'],$detalle['m4'],$detalle['codigo']]);
+VALUES (?, ?, ?, ?, ?, ?, ?);',[$detalle['codigo'],$compra->compra_cod,$costoUnitario,$cantUnidades,0,0,0]);
+           DB::update('update stock set cantidad = (cantidad + ?) where id_stock=?',[$cantUnidades,$detalle['idstock']]);
+           DB::update('update articulos set producto_costo_compra = ?, pre_venta1=?, pre_venta2=?,pre_venta3=?, pre_venta4=?, pre_margen1=?, pre_margen2=?,pre_margen3=?,pre_margen4=? where ARTICULOS_cod=?',[$costoUnitario,$detalle['p1'],$detalle['p2'],$detalle['p3'],$detalle['p4'],$detalle['m1'],$detalle['m2'],$detalle['m3'],$detalle['m4'],$detalle['codigo']]);
         } 
         for($i=0;$i< count($request->precios);$i++){
             $suma = 0;

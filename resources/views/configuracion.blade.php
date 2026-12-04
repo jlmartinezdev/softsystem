@@ -1094,6 +1094,26 @@
                         </label>
                     </div>
                 </div>
+
+                <div class="col-md-12">
+                    <div class="modern-switch" :style="venta.modo_caja_pack == 1 ? 'border-color: var(--dash-primary); background: var(--dash-primary-light);' : ''">
+                        <div class="switch-label-wrap">
+                            <span class="switch-title">
+                                <i class="fa fa-boxes-stacked text-success"></i> Activar Método de Compra y Venta por Caja / Pack y Unidad (Modo Bodega / Mayorista)
+                                <span class="badge ml-2" :class="venta.modo_caja_pack == 1 ? 'badge-success' : 'badge-secondary'">
+                                    @{{ venta.modo_caja_pack == 1 ? 'ACTIVADO' : 'DESACTIVADO' }}
+                                </span>
+                            </span>
+                            <span class="switch-desc">
+                                Permite comprar mercadería por <strong>Caja / Pack</strong> (convirtiendo automáticamente al stock en unidades según el factor del artículo) y vender tanto por <strong>Unidad (P1)</strong> como por <strong>Caja / Pack (P2)</strong> descontando las unidades correspondientes.
+                            </span>
+                        </div>
+                        <label class="switch-ui">
+                            <input type="checkbox" v-model="venta.modo_caja_pack" :true-value="1" :false-value="0">
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1840,6 +1860,7 @@
         $botonPrincipalVal = 'cobrar_imprimir';
         $venderSinStockVal = 1;
         $descontarStockVal = 1;
+        $modoCajaPackVal = 0;
         foreach ($ajuste as $a) {
             if ($a->name === 'validez') $validezVal = (string)$a->value;
             if ($a->name === 'usuario') $usuarioVal = (string)$a->value;
@@ -1847,6 +1868,7 @@
             if ($a->name === 'boton_principal' || $a->name === 'boton_principal_venta') $botonPrincipalVal = (string)$a->value;
             if ($a->name === 'vender_sin_stock') $venderSinStockVal = (int) $a->value === 1 ? 1 : 0;
             if ($a->name === 'descontar_stock') $descontarStockVal = (int) $a->value === 1 ? 1 : 0;
+            if ($a->name === 'modo_caja_pack') $modoCajaPackVal = (int) $a->value === 1 ? 1 : 0;
         }
     @endphp
 
@@ -1883,6 +1905,7 @@
                 tipo_comprobante: @json($tipoComprobanteVal),
                 descontar_stock: {{ (int) $descontarStockVal }},
                 vender_sin_stock: {{ (int) $venderSinStockVal }},
+                modo_caja_pack: {{ (int) $modoCajaPackVal }},
                 tamano_ticket: '80mm',
                 boton_principal: @json($botonPrincipalVal),
             },
@@ -2046,7 +2069,8 @@
                     { name: 'tipo_comprobante', value: this.venta.tipo_comprobante },
                     { name: 'boton_principal', value: this.venta.boton_principal },
                     { name: 'vender_sin_stock', value: Number(this.venta.vender_sin_stock) === 1 ? 1 : 0 },
-                    { name: 'descontar_stock', value: Number(this.venta.descontar_stock) === 1 ? 1 : 0 }
+                    { name: 'descontar_stock', value: Number(this.venta.descontar_stock) === 1 ? 1 : 0 },
+                    { name: 'modo_caja_pack', value: Number(this.venta.modo_caja_pack) === 1 ? 1 : 0 }
                 ];
                 return axios.post('{{ url('ajustes') }}', {
                     caja: cajaPayload,

@@ -55,6 +55,7 @@ class VentaController extends Controller
             ?? 'cobrar_imprimir';
         $venderSinStock = Ajuste::flag('vender_sin_stock', 1);
         $descontarStock = Ajuste::flag('descontar_stock', 1);
+        $modoCajaPack = Ajuste::flag('modo_caja_pack', 0);
 
         return view('venta', compact(
             'apertura',
@@ -68,7 +69,8 @@ class VentaController extends Controller
             'localIncompleto',
             'botonPrincipalVenta',
             'venderSinStock',
-            'descontarStock'
+            'descontarStock',
+            'modoCajaPack'
         ));
     }
     public function indexanular(){
@@ -290,11 +292,12 @@ class VentaController extends Controller
             foreach ($request->detalle as $det) {
                 if (empty($det['es_libre']) && empty($det['es_combo']) && !empty($det['idstock'])) {
                     $cantDisp = DB::table('stock')->where('id_stock', $det['idstock'])->value('cantidad');
-                    $cantPedida = (float)($det['cantidad'] ?? 1);
+                    $factorV = max(1, (float) ($det['factor_venta'] ?? 1));
+                    $cantPedida = ((float) ($det['cantidad'] ?? 1)) * $factorV;
                     if ($cantDisp !== null && (float)$cantDisp < $cantPedida) {
                         $nombreArt = $det['descripcion'] ?? 'Artículo';
                         return response()->json([
-                            'message' => "Stock insuficiente ({$cantDisp} disponible) para '{$nombreArt}'. Su rol no tiene autorización para vender sin stock.",
+                            'message' => "Stock insuficiente ({$cantDisp} disponible, requiere {$cantPedida}) para '{$nombreArt}'. Su rol no tiene autorización para vender sin stock.",
                         ], 403);
                     }
                 }
@@ -342,10 +345,18 @@ class VentaController extends Controller
                 : $detalle['codigo'];
             $descripcionLibre = ($esLibre || $esCombo)
                 ? trim((string) ($detalle['descripcion_libre'] ?? $detalle['descripcion'] ?? ''))
-                : null;
+                : (!empty($detalle['descripcion_libre']) ? trim((string) $detalle['descripcion_libre']) : null);
 
             if (($esLibre || $esCombo) && $descripcionLibre === '') {
                 continue;
+            }
+
+            $factorVentaLinea = max(1, (float) ($detalle['factor_venta'] ?? 1));
+            if (!$esLibre && !$esCombo && $factorVentaLinea > 1 && $descripcionLibre === null) {
+                $nomBase = trim((string) ($detalle['descripcion'] ?? ''));
+                if ($nomBase !== '') {
+                    $descripcionLibre = $nomBase . ' (Caja/Pack x' . (int) $factorVentaLinea . ')';
+                }
             }
 
             DB::insert(
@@ -382,7 +393,8 @@ class VentaController extends Controller
                         $this->aplicarDescuentoStock($idComp, $comp['articulos_cod'] ?? null, $cab['idSucursal'], $cantComp);
                     }
                 } elseif (!$esLibre && !$esCombo && empty($detalle['stock_ya_descontado'])) {
-                    $cantLinea = (float) ($detalle['cantidad'] ?? 0);
+                    $factorVenta = max(1, (float) ($detalle['factor_venta'] ?? 1));
+                    $cantLinea = ((float) ($detalle['cantidad'] ?? 0)) * $factorVenta;
                     if ($cantLinea > 0) {
                         $idStock = $detalle['idstock'] ?? ($detalle['id_stock'] ?? null);
                         if ($idStock === null || $idStock === '' || (float) $idStock <= 0) {

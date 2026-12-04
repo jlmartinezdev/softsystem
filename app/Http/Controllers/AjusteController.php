@@ -45,7 +45,11 @@ class AjusteController extends Controller
             foreach ($request->caja as $caja) {
                 Ajuste::updateOrCreate(
                     ['name' => $caja['name']],
-                    ['value' => $caja['value'] ?? '', 'categoria' => 'caja']
+                    [
+                        'value' => $caja['value'] ?? '',
+                        'categoria' => ($caja['name'] ?? '') === 'modo_caja_pack' ? 'pos' : 'caja',
+                        'tipo_form' => 'checkbox',
+                    ]
                 );
             }
         }

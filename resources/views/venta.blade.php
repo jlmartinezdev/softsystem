@@ -1754,6 +1754,15 @@
                                             <span v-else-if="item.es_combo" class="badge badge-primary font-weight-bold">Combo</span>
                                             <span v-else class="badge badge-light border text-muted">@{{ item.codigo }}</span>
                                             <span v-if="item.oferta_nombre" class="badge badge-info ml-1">@{{ item.oferta_nombre }}</span>
+                                            <button v-if="modoCajaPack && !item.es_libre && !item.es_combo && Number(item.factor_base) > 1"
+                                                type="button"
+                                                class="btn btn-xs py-0 px-2 font-weight-bold ml-1"
+                                                :class="Number(item.factor_venta) > 1 ? 'btn-primary' : 'btn-outline-secondary'"
+                                                style="font-size: 0.72rem; border-radius: 6px;"
+                                                @click="toggleModoEmpaqueVenta(item)">
+                                                <i class="fa fa-box mr-1"></i>
+                                                @{{ Number(item.factor_venta) > 1 ? ('Caja/Pack x' + item.factor_venta + ' (-' + (item.cantidad * item.factor_venta) + ' u.)') : ('Unidad (Elegir Caja x' + item.factor_base + ')') }}
+                                            </button>
                                         </span>
                                     </div>
                                     <div class="venta-qty-wrapper">
@@ -2212,6 +2221,7 @@
                 esAdministrador: {!! json_encode((bool) ($esAdministrador ?? false)) !!},
                 urlFacturar: '{{ url('venta/facturar') }}',
                 botonPrincipalVenta: {!! json_encode($botonPrincipalVenta ?? 'cobrar_imprimir') !!},
+                modoCajaPack: {{ !empty($modoCajaPack) ? 'true' : 'false' }},
                 tmpIndexPrecio: {
                     iPrecio: 'CO1',
                     iArticulo: 0,
@@ -2321,11 +2331,14 @@
                     }
                     let i = this.carro.findIndex(x => x.codigo == a.ARTICULOS_cod && x.idstock == a.id_stock);
                     if (i == -1) {
+                        var factorArt = Math.max(1, parseInt(a.producto_factor, 10) || 1);
                         let art = {
                             codigo: a.ARTICULOS_cod,
                             idstock: a.id_stock,
                             descripcion: a.producto_nombre,
                             cantidad: this.peso.length > 0 ? this.cantidad : 1,
+                            factor_base: factorArt,
+                            factor_venta: 1,
                             stock: a.cantidad,
                             precio: a.pre_venta1,
                             precio_lista: parseInt(a.pre_venta1, 10) || Number(a.pre_venta1) || 0,
@@ -2458,6 +2471,22 @@
                     (this.carro || []).forEach(function (item) {
                         self.aplicarOfertaItem(item);
                     });
+                },
+                toggleModoEmpaqueVenta: function (item) {
+                    if (!item) return;
+                    var fBase = Math.max(1, Number(item.factor_base) || 1);
+                    if (fBase <= 1) return;
+                    if (Number(item.factor_venta) > 1) {
+                        this.$set(item, 'factor_venta', 1);
+                        item.precio = Number(item.p1) || Number(item.precio_lista) || item.precio;
+                        item.iPrecio = 'CO1';
+                    } else {
+                        this.$set(item, 'factor_venta', fBase);
+                        var precioCaja = Number(item.p2) > 0 ? Number(item.p2) : ((Number(item.p1) || 0) * fBase);
+                        item.precio = precioCaja;
+                        item.iPrecio = Number(item.p2) > 0 ? 'CO2' : 'CO1';
+                    }
+                    this.saveDatos();
                 },
                 onCantidadCarritoChange: function (item) {
                     this.aplicarOfertaItem(item);

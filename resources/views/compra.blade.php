@@ -773,7 +773,25 @@
                                     <span class="ticket-nombre">@{{ item.descripcion }}</span>
                                     <span class="ticket-meta">
                                         <span class="badge badge-light border text-muted">@{{ item.codigo }}</span>
-                                        <span v-if="item.stock" class="badge badge-light border text-muted">Stock actual: @{{ item.stock }}</span>
+                                        <span v-if="item.stock" class="badge badge-light border text-muted">Stock actual: @{{ item.stock }} u.</span>
+                                        <template v-if="modoCajaPack">
+                                            <button type="button" class="btn btn-xs py-0 px-2 font-weight-bold ml-1"
+                                                :class="item.modo_empaque === 'caja' ? 'btn-primary' : 'btn-outline-secondary'"
+                                                style="font-size: 0.72rem; border-radius: 6px;"
+                                                @click="toggleModoEmpaqueCompra(item)">
+                                                <i class="fa fa-box mr-1"></i>
+                                                @{{ item.modo_empaque === 'caja' ? ('Por Caja/Pack (x' + (item.factor_compra || 1) + ' u.)') : 'Por Unidad (x1)' }}
+                                            </button>
+                                            <input v-if="item.modo_empaque === 'caja'" type="number" min="2"
+                                                class="form-control form-control-sm d-inline-block text-center font-weight-bold ml-1"
+                                                style="width: 58px; height: 22px; font-size: 0.75rem; padding: 0 4px;"
+                                                v-model.number="item.factor_compra"
+                                                @change="saveDatos"
+                                                title="Unidades que trae cada Caja o Pack">
+                                            <span v-if="item.modo_empaque === 'caja'" class="badge badge-success ml-1">
+                                                +@{{ (Number(item.cantidad) || 0) * (Number(item.factor_compra) || 1) }} u. al stock
+                                            </span>
+                                        </template>
                                     </span>
                                 </div>
                                 <div class="venta-qty-wrapper">
@@ -980,6 +998,7 @@
             },
             caja: '...',
             nrooperacion: '...',
+            modoCajaPack: {{ !empty($modoCajaPack) ? 'true' : 'false' }},
             articulo_selecionado: {}
         },
         watch: {
@@ -1097,13 +1116,19 @@
                     return x.codigo == cod && x.idstock == a.id_stock;
                 });
                 if (i === -1) {
+                    var factorArt = Math.max(1, parseInt(a.producto_factor, 10) || 1);
+                    var usaCaja = this.modoCajaPack && factorArt > 1;
+                    var costoUnit = Number(a.producto_costo_compra || a.costo) || 0;
                     var art = {
                         codigo: cod,
                         idstock: a.id_stock,
                         descripcion: a.producto_nombre || a.descripcion,
                         cantidad: 1,
+                        modo_empaque: usaCaja ? 'caja' : 'unidad',
+                        factor_compra: usaCaja ? factorArt : 1,
+                        factor_base: factorArt,
                         stock: a.cantidad || a.stock || 0,
-                        costo: Number(a.producto_costo_compra || a.costo) || 0,
+                        costo: usaCaja ? (costoUnit * factorArt) : costoUnit,
                         precio: a.pre_venta1 || a.precio,
                         p1: parseInt(a.pre_venta1, 10) || 0,
                         p2: parseInt(a.pre_venta2, 10) || 0,
@@ -1125,6 +1150,20 @@
                 if (this.$refs.buscador && this.$refs.buscador.focusSearchInput) {
                     this.$refs.buscador.focusSearchInput();
                 }
+            },
+            toggleModoEmpaqueCompra: function(item) {
+                if (item.modo_empaque === 'caja') {
+                    var fAnt = Math.max(1, Number(item.factor_compra) || 1);
+                    item.modo_empaque = 'unidad';
+                    item.costo = Math.round((Number(item.costo) || 0) / fAnt);
+                    item.factor_compra = 1;
+                } else {
+                    var fNuevo = Math.max(2, Number(item.factor_base) > 1 ? Number(item.factor_base) : 12);
+                    item.modo_empaque = 'caja';
+                    item.factor_compra = fNuevo;
+                    item.costo = Math.round((Number(item.costo) || 0) * fNuevo);
+                }
+                this.saveDatos();
             },
             incrementarCantidad: function(item) {
                 item.cantidad = (Number(item.cantidad) || 0) + 1;

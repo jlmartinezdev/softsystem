@@ -236,9 +236,9 @@
                             </div>
                             <div class="col">
                                 <div class="form-group">
-                                    <strong><label for="factor">Factor</label></strong>
-                                    <input type="text" v-model="articulo.factor" class="form-control form-control-sm"
-                                        name="factor" placeholder="Factor">
+                                    <strong><label for="factor">Unid. x Caja/Pack</label></strong>
+                                    <input type="number" min="1" v-model="articulo.factor" class="form-control form-control-sm"
+                                        name="factor" placeholder="Ej: 12 o 24" title="Cantidad de unidades que trae 1 Caja o Pack">
                                 </div>
                             </div>
                         </div>
