@@ -977,6 +977,7 @@
             precioCredito: [],
             chcuota: false,
             chprecio: false,
+            viewPrecio: false,
             precios: defaulPrecio,
             articulo: {},
             pos_edit: 0,
@@ -1079,6 +1080,40 @@
             },
             format: function(numero) {
                 return new Intl.NumberFormat("de-DE").format(Number(numero) || 0);
+            },
+            separador: function(numero) {
+                return this.format(numero);
+            },
+            redondear: function(monto) {
+                var longitud = 0,
+                    x = "",
+                    b = "",
+                    PFinal = 0;
+                if (monto > 1000) {
+                    longitud = monto.toString().length;
+                    x = monto.toString().substr(-3);
+                    if (parseInt(x, 10) > 500) {
+                        x = "500";
+                    } else {
+                        x = "000";
+                    }
+                    b = monto.toString().substr(0, longitud - 3);
+                    PFinal = parseInt(b + x, 10);
+                } else if (monto >= 500) {
+                    PFinal = 500;
+                }
+                return PFinal;
+            },
+            recalcularCredito: function() {
+                if (this.viewPrecio) {
+                    return;
+                }
+                for (var i = 0; i < this.precios.length; i++) {
+                    if (parseInt(this.precios[i].m, 10) > 0) {
+                        this.setPrecio(i);
+                    }
+                    this.setCuota(i);
+                }
             },
             showBuscarProveedor: function() {
                 $('#busquedaProveedor').modal('show');
@@ -1249,7 +1284,7 @@
             },
             getPreciosCredito: function(id) {
                 var self = this;
-                axios.get('articulo/precios/' + id).then(function(response) {
+                axios.get('{{ url("articulo/precios") }}/' + id).then(function(response) {
                     if (response.data && response.data.length > 0) {
                         var tmpPrecios = [];
                         for (var i = 0; i < response.data.length; i++) {
@@ -1313,7 +1348,7 @@
             },
             finalizar: function() {
                 var self = this;
-                axios.post('compra', {
+                axios.post('{{ url("compra") }}', {
                     compraCabecera: this.compraCabecera,
                     detalle: this.carro,
                     precios: this.preciosCreditos
@@ -1340,7 +1375,7 @@
             },
             get_historial: function() {
                 var self = this;
-                axios.get('compra/historial', {
+                axios.get('{{ url("compra/historial") }}', {
                     params: { ARTICULOS_cod: this.articulo.codigo }
                 }).then(function(response) {
                     self.articulos = response.data || [];
@@ -1376,7 +1411,7 @@
                 var idSucursal = $('#sucursal').attr('data-id');
                 this.compraCabecera.idSucursal = idSucursal;
                 if (idSucursal != null) {
-                    axios.get('aperturacierre/' + idSucursal).then(function(response) {
+                    axios.get('{{ url("aperturacierre") }}/' + idSucursal).then(function(response) {
                         if (response.data) {
                             self.nrooperacion = response.data.nro_operacion;
                             self.compraCabecera.nro_operacion = response.data.nro_operacion;
