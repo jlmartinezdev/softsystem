@@ -1072,7 +1072,7 @@
                     buscar: this.txtbuscar || '',
                     criterio: 0,
                     seccion: this.seccion || 0,
-                    col: 'producto_nombre',
+                    col: 0,
                     ord: 'ASC',
                     suc: this.idSucursal || ''
                 };

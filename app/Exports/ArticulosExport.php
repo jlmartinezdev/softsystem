@@ -31,8 +31,9 @@ class ArticulosExport implements FromQuery,WithColumnFormatting, WithHeadings, W
     {
         $criterios = ["producto_nombre","producto_c_barra"];
         $columnas= ["articulos.producto_nombre","articulos.articulos_cod", "articulos.pre_venta1"];
-        $columna=$columnas[$this->request->col];
-        $criterio=$criterios[$this->request->criterio];
+        $columna = isset($columnas[$this->request->col]) ? $columnas[$this->request->col] : "articulos.producto_nombre";
+        $criterio = isset($criterios[$this->request->criterio]) ? $criterios[$this->request->criterio] : "producto_nombre";
+        $ord = in_array(strtoupper((string) $this->request->ord), ['ASC', 'DESC']) ? strtoupper((string) $this->request->ord) : 'ASC';
         $seccion= $this->request->seccion;
         $buscar = $this->request->buscar;
         $idsucursal= isset($this->request->suc) ? $this->request->suc : null;
@@ -46,7 +47,7 @@ class ArticulosExport implements FromQuery,WithColumnFormatting, WithHeadings, W
             ->bysucursal($idsucursal)
             ->having('cantidad','>',0)
             ->groupBy('articulos.articulos_cod')
-            ->orderBy($columna, $this->request->ord); 
+            ->orderBy($columna, $ord); 
                 
         return $articulos;
     }
