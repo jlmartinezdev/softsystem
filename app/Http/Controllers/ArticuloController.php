@@ -9,6 +9,7 @@ use App\Unidad;
 use App\Stock;
 use DB;
 use App\Exports\ArticulosExport;
+use App\Exports\ArticulosExportCosto;
 use App\Exports\articulosPreciosExport;
 use Maatwebsite\Excel\Facades\Excel;
 use Auth;
